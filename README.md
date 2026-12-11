@@ -1,2 +1,3 @@
 ﻿# MusicPlayer
-Initial project description.
+
+Project description: ASP.NET Core music player.
