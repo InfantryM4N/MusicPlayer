@@ -1,2 +1,3 @@
 ﻿# MusicPlayer
-Initial project description.
+
+Project description: Web-based audio player built with C#.
