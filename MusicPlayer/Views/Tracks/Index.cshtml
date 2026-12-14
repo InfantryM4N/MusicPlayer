@@ -1,0 +1,60 @@
+﻿@model IEnumerable<MusicPlayer.Models.Track>
+
+@{
+    ViewData["Title"] = "Music Library";
+}
+
+<h1>Music Library</h1>
+
+<div class="mb-3">
+    <a asp-action="Create" class="btn btn-primary">
+        Add Track
+    </a>
+
+    <a asp-action="Import" class="btn btn-success">
+        Import Audio
+    </a>
+</div>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Title</th>
+            <th>Artist</th>
+            <th>Album</th>
+            <th>Duration</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var track in Model)
+        {
+            <tr>
+                <td>@track.Title</td>
+
+                <td>@track.Artist</td>
+
+                <td>@track.Album</td>
+
+                <td>
+                    @track.Duration.ToString(@"hh\:mm\:ss")
+                </td>
+
+                <td>
+                    <a asp-action="Details"
+                       asp-route-id="@track.Id"
+                       class="btn btn-sm btn-info">
+                        Details
+                    </a>
+
+                    <a asp-action="Delete"
+                       asp-route-id="@track.Id"
+                       class="btn btn-sm btn-danger">
+                        Delete
+                    </a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

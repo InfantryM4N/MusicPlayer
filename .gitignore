@@ -22,3 +22,17 @@ x86/
 
 # NuGet
 *.nupkg
+
+# Build files
+bin/
+obj/
+.vs/
+
+# Local audio storage
+MusicPlayer/Storage/Music/
+
+# User-specific files
+*.user
+*.suo
+
+# Local configuration secrets
