@@ -2,59 +2,295 @@
 
 @{
     ViewData["Title"] = "Music Library";
+    var tracks = Model?.ToList() ?? new List<MusicPlayer.Models.Track>();
 }
 
-<h1>Music Library</h1>
+<div class="container-fluid music-library">
 
-<div class="mb-3">
-    <a asp-action="Create" class="btn btn-primary">
-        Add Track
-    </a>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-1">Music Library</h1>
+            <p class="text-muted mb-0">
+                Your personal music collection
+            </p>
+        </div>
 
-    <a asp-action="Import" class="btn btn-success">
-        Import Audio
-    </a>
+        <div class="d-flex gap-2">
+            <a asp-action="Import" class="btn btn-success">
+                Import Audio
+            </a>
+
+            <a asp-action="Create" class="btn btn-outline-primary">
+                Add Track
+            </a>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted">Total tracks</div>
+                    <h3 class="mb-0">@tracks.Count</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted">Total duration</div>
+                    <h3 class="mb-0">
+                        @TimeSpan.FromTicks(
+                            tracks.Sum(t => t.Duration.Ticks)
+                        ).ToString(@"hh\:mm\:ss")
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted">Available audio files</div>
+                    <h3 class="mb-0">
+                        @tracks.Count(t => t.AudioFile != null)
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">All tracks</h5>
+                <span class="text-muted">
+                    @tracks.Count tracks
+                </span>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 60px">Play</th>
+                        <th>Title</th>
+                        <th>Artist</th>
+                        <th>Album</th>
+                        <th>Format</th>
+                        <th>Duration</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (tracks.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <h5>Your library is empty</h5>
+                                <p class="text-muted mb-3">
+                                    Import your first audio file to get started.
+                                </p>
+                                <a asp-action="Import"
+                                   class="btn btn-success">
+                                    Import Audio
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var track in tracks)
+                        {
+                            <tr>
+                                <td>
+                                    @if (track.AudioFile != null)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-primary js-play-track"
+                                                data-track-id="@track.Id"
+                                                data-track-title="@track.Title"
+                                                data-track-artist="@track.Artist"
+                                                data-audio-url="@Url.Action("Stream", "Audio", new { trackId = track.Id })"
+                                                aria-label="Play @track.Title">
+                                            Play
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-sm btn-secondary"
+                                                disabled>
+                                            —
+                                        </button>
+                                    }
+                                </td>
+
+                                <td>
+                                    <strong>@track.Title</strong>
+                                </td>
+
+                                <td>
+                                    @(string.IsNullOrWhiteSpace(track.Artist)
+                                        ? "Unknown artist"
+                                        : track.Artist)
+                                </td>
+
+                                <td>
+                                    @(string.IsNullOrWhiteSpace(track.Album)
+                                        ? "Unknown album"
+                                        : track.Album)
+                                </td>
+
+                                <td>
+                                    @if (track.AudioFile != null)
+                                    {
+                                        <span class="badge bg-secondary">
+                                            @track.AudioFile.Format
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">No file</span>
+                                    }
+                                </td>
+
+                                <td>
+                                    @track.Duration.ToString(@"hh\:mm\:ss")
+                                </td>
+
+                                <td class="text-end">
+                                    <a asp-action="Details"
+                                       asp-route-id="@track.Id"
+                                       class="btn btn-sm btn-outline-info">
+                                        Details
+                                    </a>
+
+                                    <a asp-action="Delete"
+                                       asp-route-id="@track.Id"
+                                       class="btn btn-sm btn-outline-danger">
+                                        Delete
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
 </div>
 
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Title</th>
-            <th>Artist</th>
-            <th>Album</th>
-            <th>Duration</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
+<div class="music-player-bar border-top shadow-lg"
+     id="musicPlayer">
 
-    <tbody>
-        @foreach (var track in Model)
-        {
-            <tr>
-                <td>@track.Title</td>
+    <div class="container-fluid py-3">
 
-                <td>@track.Artist</td>
+        <div class="row align-items-center g-3">
 
-                <td>@track.Album</td>
+            <div class="col-md-3">
+                <div class="fw-bold" id="playerTrackTitle">
+                    Nothing playing
+                </div>
 
-                <td>
-                    @track.Duration.ToString(@"hh\:mm\:ss")
-                </td>
+                <div class="text-muted small" id="playerTrackArtist">
+                    Select a track from your library
+                </div>
+            </div>
 
-                <td>
-                    <a asp-action="Details"
-                       asp-route-id="@track.Id"
-                       class="btn btn-sm btn-info">
-                        Details
-                    </a>
+            <div class="col-md-6">
 
-                    <a asp-action="Delete"
-                       asp-route-id="@track.Id"
-                       class="btn btn-sm btn-danger">
-                        Delete
-                    </a>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+                <audio id="audioPlayer"
+                       preload="metadata">
+                </audio>
+
+                <div class="d-flex justify-content-center gap-2 mb-2">
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm"
+                            id="previousTrack">
+                        Previous
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-primary"
+                            id="togglePlayback"
+                            disabled>
+                        Play
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm"
+                            id="stopPlayback"
+                            disabled>
+                        Stop
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm"
+                            id="nextTrack">
+                        Next
+                    </button>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <span class="small" id="currentTime">00:00</span>
+
+                    <input type="range"
+                           class="form-range mb-0"
+                           id="seekBar"
+                           min="0"
+                           max="100"
+                           value="0"
+                           disabled />
+
+                    <span class="small" id="duration">00:00</span>
+                </div>
+
+            </div>
+
+            <div class="col-md-3">
+                <div class="d-flex align-items-center justify-content-end gap-2">
+                    <label for="volumeControl" class="small">
+                        Volume
+                    </label>
+
+                    <input type="range"
+                           class="form-range mb-0"
+                           id="volumeControl"
+                           min="0"
+                           max="1"
+                           step="0.01"
+                           value="1"
+                           style="max-width: 130px;" />
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<style>
+    .music-library {
+        padding-bottom: 120px;
+    }
+
+    .music-player-bar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        background: #ffffff;
+        z-index: 1000;
+    }
+
+    .music-player-bar .form-range {
+        cursor: pointer;
+    }
+
+    .music-library .card {
+        border-radius: 10px;
+    }
+</style>

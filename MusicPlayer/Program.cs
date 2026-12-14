@@ -1,22 +1,30 @@
 
 using Microsoft.EntityFrameworkCore;
 using MusicPlayer.Data;
+using MusicPlayer.Patterns.Command;
+using MusicPlayer.Patterns.Facade;
 using MusicPlayer.Repositories;
 using MusicPlayer.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Реєстрація MVC
+// MVC та API controllers
 builder.Services.AddControllersWithViews();
 
-// Реєстрація репозиторіїв
+// Репозиторії
 builder.Services.AddScoped<ITrackRepository, TrackRepository>();
 builder.Services.AddScoped<IPlaylistRepository, PlaylistRepository>();
 
-// Реєстрація сервісів
+// Сервіси
 builder.Services.AddScoped<IAudioFileService, AudioFileService>();
 
-// Підключення PostgreSQL
+// Тимчасове зберігання стану програвача в пам'яті.
+// Усі користувачі поки матимуть спільний стан.
+builder.Services.AddSingleton<PlaybackService>();
+builder.Services.AddSingleton<PlaybackFacade>();
+builder.Services.AddSingleton<PlayerCommandInvoker>();
+
+// PostgreSQL
 builder.Services.AddDbContext<MusicPlayerDbContext>(options =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("DefaultConnection")
@@ -46,7 +54,7 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// Налаштування HTTP pipeline
+// HTTP pipeline
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -54,12 +62,17 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
 app.UseStaticFiles();
 
 app.UseRouting();
 
 app.UseAuthorization();
 
+// Атрибутні маршрути API-контролерів
+app.MapControllers();
+
+// Стандартна MVC-маршрутизація
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
